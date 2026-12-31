@@ -16,6 +16,22 @@ const doubtSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
     },
+
+    // AI Embedding
+    embedding: {
+        type: [Number],
+        default: []
+    },
+
+    // AI Generated Content
+    aiSuggestedAnswer: {
+        type: String,
+        default: ""
+    },
+    aiGeneratedTags: [{
+        type: String
+    }],
+
     answers: [{
         text: String,
         answeredBy: {

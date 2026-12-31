@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import Chatbot from './Chatbot'
 
 const API = 'http://localhost:5000'
 
@@ -26,18 +27,28 @@ function App() {
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState('latest')
 
-  // Edit doubt form state
+  // Chatbot states
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatMessage, setChatMessage] = useState('')
+  const [chatHistory, setChatHistory] = useState([])
+  const [chatLoading, setChatLoading] = useState(false)
+
+  // Edit doubt states
   const [editingDoubtId, setEditingDoubtId] = useState('')
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [editTags, setEditTags] = useState('')
+
+  // Edit answer states
+  const [editingAnswerId, setEditingAnswerId] = useState('')
+  const [editAnswerText, setEditAnswerText] = useState('')
 
   const getAuthHeaders = () => ({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`
   })
 
-  // Verify login when website opens
+  // Verify login
   useEffect(() => {
     const verifyLogin = async () => {
       const savedToken = localStorage.getItem('token')
@@ -74,7 +85,7 @@ function App() {
     verifyLogin()
   }, [])
 
-  // Fetch doubts only after login
+  // Fetch doubts
   const fetchDoubts = async () => {
     try {
       const response = await fetch(`${API}/doubts`, {
@@ -188,7 +199,7 @@ function App() {
     }
   }
 
-  // Filter by tag
+  // Filter doubts by tag
   const handleTagFilter = async (tag) => {
     try {
       const response = await fetch(
@@ -208,7 +219,7 @@ function App() {
     }
   }
 
-  // Check for similar doubts while the student types
+  // Check similar doubts
   const checkSimilarDoubts = async () => {
     if (!title.trim() && !description.trim()) {
       setSimilarDoubts([])
@@ -234,7 +245,9 @@ function App() {
         throw new Error(data.message || 'Similar doubt check failed')
       }
 
-      setSimilarDoubts(Array.isArray(data.similarDoubts) ? data.similarDoubts : [])
+      setSimilarDoubts(
+        Array.isArray(data.similarDoubts) ? data.similarDoubts : []
+      )
     } catch (error) {
       console.error('Similar doubt check error:', error)
     } finally {
@@ -242,7 +255,7 @@ function App() {
     }
   }
 
-  // Debounce the request so it runs 700ms after typing stops
+  // Debounce similar doubt checking
   useEffect(() => {
     if (!token || (!title.trim() && !description.trim())) {
       setSimilarDoubts([])
@@ -257,7 +270,7 @@ function App() {
     return () => clearTimeout(timer)
   }, [title, description, token])
 
-  // Post a doubt
+  // Post doubt
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -283,7 +296,7 @@ function App() {
       setDescription('')
       setTags('')
       setSimilarDoubts([])
-      fetchDoubts()
+      await fetchDoubts()
     } catch (error) {
       setMessage(error.message)
     }
@@ -311,7 +324,76 @@ function App() {
         throw new Error(data.message || 'Failed to add answer')
       }
 
-      fetchDoubts()
+      await fetchDoubts()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  // Edit answer
+  const handleEditAnswer = async (doubtId, answerId) => {
+    const text = editAnswerText.trim()
+
+    if (!text) {
+      alert('Answer cannot be empty')
+      return
+    }
+
+    try {
+      const response = await fetch(
+        `${API}/doubts/${doubtId}/answers/${answerId}`,
+        {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ text })
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to edit answer')
+      }
+
+      setEditingAnswerId('')
+      setEditAnswerText('')
+      await fetchDoubts()
+      alert('Answer updated successfully!')
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  // Delete answer
+  const handleDeleteAnswer = async (doubtId, answerId) => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this answer?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(
+        `${API}/doubts/${doubtId}/answers/${answerId}`,
+        {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to delete answer')
+      }
+
+      if (editingAnswerId === answerId) {
+        setEditingAnswerId('')
+        setEditAnswerText('')
+      }
+
+      await fetchDoubts()
+      alert('Answer deleted successfully!')
     } catch (error) {
       alert(error.message)
     }
@@ -334,7 +416,7 @@ function App() {
         throw new Error(data.message || 'Failed to upvote')
       }
 
-      fetchDoubts()
+      await fetchDoubts()
     } catch (error) {
       alert(error.message)
     }
@@ -357,12 +439,13 @@ function App() {
         throw new Error(data.message || 'Failed to accept answer')
       }
 
-      fetchDoubts()
+      await fetchDoubts()
     } catch (error) {
       alert(error.message)
     }
   }
-    // Get the logged-in user's ID from the JWT token
+
+  // Get current logged-in user ID from JWT
   const getCurrentUserId = () => {
     try {
       const payload = token.split('.')[1]
@@ -370,6 +453,7 @@ function App() {
 
       const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
       const decoded = JSON.parse(window.atob(base64))
+
       return decoded.id || decoded._id || decoded.userId || ''
     } catch (error) {
       console.error('Unable to read user ID:', error)
@@ -377,13 +461,23 @@ function App() {
     }
   }
 
-  // Check whether the logged-in user owns this doubt
+  // Check doubt ownership
   const isOwnDoubt = (doubt) => {
     const ownerId = doubt.postedBy?._id || doubt.postedBy
-    return Boolean(ownerId) && String(ownerId) === String(getCurrentUserId())
+
+    return Boolean(ownerId) &&
+      String(ownerId) === String(getCurrentUserId())
   }
 
-  // Start editing a doubt
+  // Check answer ownership
+  const isOwnAnswer = (answer) => {
+    const ownerId = answer.answeredBy?._id || answer.answeredBy
+
+    return Boolean(ownerId) &&
+      String(ownerId) === String(getCurrentUserId())
+  }
+
+  // Start editing doubt
   const handleEditStart = (doubt) => {
     setEditingDoubtId(doubt._id)
     setEditTitle(doubt.title || '')
@@ -391,7 +485,7 @@ function App() {
     setEditTags((doubt.tags || []).join(', '))
   }
 
-  // Cancel editing
+  // Cancel doubt editing
   const handleCancelEdit = () => {
     setEditingDoubtId('')
     setEditTitle('')
@@ -399,7 +493,19 @@ function App() {
     setEditTags('')
   }
 
-  // Save edited doubt
+  // Start editing answer
+  const handleEditStartAnswer = (answer) => {
+    setEditingAnswerId(answer._id)
+    setEditAnswerText(answer.text || '')
+  }
+
+  // Cancel answer editing
+  const handleCancelEditAnswer = () => {
+    setEditingAnswerId('')
+    setEditAnswerText('')
+  }
+
+  // Update doubt
   const handleUpdateDoubt = async (e, doubtId) => {
     e.preventDefault()
 
@@ -466,7 +572,8 @@ function App() {
 
   // Statistics
   const totalAnswers = doubts.reduce(
-    (sum, doubt) => sum + (doubt.answers?.length || 0), 0
+    (sum, doubt) => sum + (doubt.answers?.length || 0),
+    0
   )
 
   const acceptedAnswers = doubts.reduce(
@@ -478,12 +585,13 @@ function App() {
   const totalUpvotes = doubts.reduce(
     (sum, doubt) =>
       sum + (doubt.answers?.reduce(
-        (answerSum, answer) => answerSum + (answer.upvotes || 0), 0
+        (answerSum, answer) => answerSum + (answer.upvotes || 0),
+        0
       ) || 0),
     0
   )
 
-  // Sorting
+  // Sort doubts
   const sortedDoubts = [...doubts].sort((a, b) => {
     if (sortBy === 'latest') {
       return new Date(b.createdAt) - new Date(a.createdAt)
@@ -495,11 +603,13 @@ function App() {
 
     if (sortBy === 'upvotes') {
       const totalA = a.answers?.reduce(
-        (sum, answer) => sum + (answer.upvotes || 0), 0
+        (sum, answer) => sum + (answer.upvotes || 0),
+        0
       ) || 0
 
       const totalB = b.answers?.reduce(
-        (sum, answer) => sum + (answer.upvotes || 0), 0
+        (sum, answer) => sum + (answer.upvotes || 0),
+        0
       ) || 0
 
       return totalB - totalA
@@ -520,7 +630,7 @@ function App() {
     )
   }
 
-  // Login page - dashboard hidden until login
+  // Login page
   if (!token) {
     return (
       <div className="auth-page">
@@ -613,14 +723,16 @@ function App() {
     )
   }
 
-  // Dashboard - visible only after successful login
+  // Dashboard
   return (
     <div className="dashboard-layout">
 
       <aside className="sidebar">
         <a href="#home" className="brand">
           <span className="brand-icon">D</span>
-          <span>Doubt<span className="brand-light">Desk</span></span>
+          <span>
+            Doubt<span className="brand-light">Desk</span>
+          </span>
         </a>
 
         <p className="sidebar-label">MAIN MENU</p>
@@ -632,6 +744,10 @@ function App() {
 
           <a href="#doubts" className="nav-item">
             <span>☷</span> Explore Doubts
+          </a>
+
+          <a href="#about" className="nav-item">
+            <span>✦</span> About DoubtDesk
           </a>
 
           <a href="#ask" className="nav-item">
@@ -657,6 +773,7 @@ function App() {
       </aside>
 
       <div className="main-panel">
+
         <header className="topbar">
           <div>
             <p className="topbar-small">STUDENT COMMUNITY</p>
@@ -665,6 +782,7 @@ function App() {
 
           <div className="topbar-right">
             <span className="online-dot"></span>
+
             <span className="user-name">
               Welcome, {loggedInName}
             </span>
@@ -681,14 +799,23 @@ function App() {
 
         <main className="dashboard-content">
 
+          {/* Welcome banner */}
           <section className="welcome-banner" id="home">
             <div>
-              <span className="welcome-label">YOUR LEARNING SPACE</span>
-              <h1>Learn together. <br />Grow together.</h1>
+              <span className="welcome-label">
+                YOUR LEARNING SPACE
+              </span>
+
+              <h1>
+                Learn together. <br />
+                Grow together.
+              </h1>
+
               <p>
                 Have a question? Share it with the community.
                 Knowledge grows when we help each other.
               </p>
+
               <a href="#ask" className="banner-button">
                 + Ask a Question
               </a>
@@ -701,7 +828,68 @@ function App() {
               <div className="art-bubble bubble-three">✓</div>
             </div>
           </section>
-                    <section className="stats-grid">
+
+          {/* About section */}
+          <section className="panel about-panel" id="about">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">ABOUT OUR PLATFORM</span>
+                <h2>What is DoubtDesk?</h2>
+                <p>Learn smarter. Share knowledge. Grow together.</p>
+              </div>
+
+              <div className="heading-icon">✦</div>
+            </div>
+
+            <div className="about-content">
+              <h3>Your Smart AI-Powered Learning Community</h3>
+
+              <p>
+                DoubtDesk is an AI-powered student learning platform
+                designed to make learning easier and more collaborative.
+                It allows students to ask academic questions, explore
+                existing doubts, and receive support from fellow students
+                with the help of AI.
+              </p>
+
+              <div className="about-features">
+                <div>
+                  <span>🤖</span>
+                  <h4>AI Assistance</h4>
+                  <p>Get AI-generated suggested answers and relevant tags.</p>
+                </div>
+
+                <div>
+                  <span>🔍</span>
+                  <h4>Smart Discovery</h4>
+                  <p>Find similar questions and explore existing discussions.</p>
+                </div>
+
+                <div>
+                  <span>💬</span>
+                  <h4>Peer Learning</h4>
+                  <p>Ask questions and learn through community answers.</p>
+                </div>
+
+                <div>
+                  <span>⭐</span>
+                  <h4>Knowledge Sharing</h4>
+                  <p>Upvote helpful answers and accept the best solution.</p>
+                </div>
+              </div>
+
+              <div className="about-mission">
+                <strong>Our Mission</strong>
+                <p>
+                  To create a supportive learning environment where
+                  every question leads to better understanding.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Statistics */}
+          <section className="stats-grid">
             <div className="stat-card">
               <div className="stat-icon purple-icon">☷</div>
               <div>
@@ -739,18 +927,23 @@ function App() {
             </div>
           </section>
 
+          {/* Ask doubt */}
           <section className="panel ask-panel" id="ask">
             <div className="section-heading">
               <div>
                 <span className="eyebrow">SHARE YOUR KNOWLEDGE</span>
                 <h2>Ask a New Doubt</h2>
-                <p>Describe your question and let the community help.</p>
+                <p>
+                  Describe your question and let the community help.
+                </p>
               </div>
+
               <div className="heading-icon">✎</div>
             </div>
 
             <form className="ask-form" onSubmit={handleSubmit}>
               <label>Doubt Title</label>
+
               <input
                 type="text"
                 placeholder="What would you like to know?"
@@ -768,15 +961,20 @@ function App() {
               {!checkingSimilar && similarDoubts.length > 0 && (
                 <div className="similar-doubts">
                   <h3>⚠️ Similar Doubts Found!</h3>
+
                   <p>
                     These questions may already have been asked.
                     Check them before posting.
                   </p>
 
                   {similarDoubts.map((doubt) => (
-                    <div className="similar-doubt-card" key={doubt._id}>
+                    <div
+                      className="similar-doubt-card"
+                      key={doubt._id}
+                    >
                       <h4>{doubt.title}</h4>
                       <p>{doubt.description}</p>
+
                       {doubt.tags?.length > 0 && (
                         <span>{doubt.tags.join(', ')}</span>
                       )}
@@ -786,6 +984,7 @@ function App() {
               )}
 
               <label>Description</label>
+
               <textarea
                 placeholder="Explain your doubt in detail..."
                 value={description}
@@ -794,6 +993,7 @@ function App() {
               />
 
               <label>Topics / Tags</label>
+
               <input
                 type="text"
                 placeholder="Example: Java, Python, HTML"
@@ -803,6 +1003,7 @@ function App() {
 
               <div className="form-footer">
                 <span>Separate multiple tags with commas.</span>
+
                 <button type="submit" className="primary-button">
                   Post Doubt →
                 </button>
@@ -814,21 +1015,27 @@ function App() {
             </form>
           </section>
 
+          {/* Explore doubts */}
           <section className="panel doubts-panel" id="doubts">
             <div className="section-heading">
               <div>
                 <span className="eyebrow">COMMUNITY QUESTIONS</span>
                 <h2>Explore Doubts</h2>
-                <p>Discover questions and share what you know.</p>
+                <p>
+                  Discover questions and share what you know.
+                </p>
               </div>
+
               <span className="question-count">
                 {doubts.length} Questions
               </span>
             </div>
 
+            {/* Search */}
             <div className="search-row">
               <div className="search-input-wrap">
                 <span>⌕</span>
+
                 <input
                   type="text"
                   placeholder="Search by title, description or tag..."
@@ -860,9 +1067,16 @@ function App() {
               </button>
             </div>
 
+            {/* Filters and sorting */}
             <div className="filter-sort-row">
               <div className="tag-filters">
-                {['All Topics', 'Java', 'Python', 'HTML', 'Programming'].map(tag => (
+                {[
+                  'All Topics',
+                  'Java',
+                  'Python',
+                  'HTML',
+                  'Programming'
+                ].map(tag => (
                   <button
                     key={tag}
                     type="button"
@@ -883,6 +1097,7 @@ function App() {
 
               <div className="sort-box">
                 <label htmlFor="sortDoubts">Sort:</label>
+
                 <select
                   id="sortDoubts"
                   value={sortBy}
@@ -895,6 +1110,7 @@ function App() {
               </div>
             </div>
 
+            {/* Doubt list */}
             <div className="doubt-list">
               {sortedDoubts.length === 0 ? (
                 <div className="empty-state">
@@ -907,9 +1123,13 @@ function App() {
               ) : (
                 sortedDoubts.map((doubt) => (
                   <article className="doubt-card" key={doubt._id}>
+
                     <div className="doubt-card-header">
                       <div className="doubt-tags">
-                        {(doubt.tags?.length ? doubt.tags : ['General']).map(tag => (
+                        {(doubt.tags?.length
+                          ? doubt.tags
+                          : ['General']
+                        ).map(tag => (
                           <span className="category-chip" key={tag}>
                             {tag}
                           </span>
@@ -927,13 +1147,16 @@ function App() {
                       </span>
                     </div>
 
-                    {/* Edit doubt form or normal doubt display */}
+                    {/* Edit doubt or display doubt */}
                     {editingDoubtId === doubt._id ? (
                       <form
                         className="ask-form doubt-edit-form"
-                        onSubmit={(e) => handleUpdateDoubt(e, doubt._id)}
+                        onSubmit={(e) =>
+                          handleUpdateDoubt(e, doubt._id)
+                        }
                       >
                         <label>Edit Doubt Title</label>
+
                         <input
                           type="text"
                           value={editTitle}
@@ -942,13 +1165,17 @@ function App() {
                         />
 
                         <label>Edit Description</label>
+
                         <textarea
                           value={editDescription}
-                          onChange={(e) => setEditDescription(e.target.value)}
+                          onChange={(e) =>
+                            setEditDescription(e.target.value)
+                          }
                           required
                         />
 
                         <label>Edit Topics / Tags</label>
+
                         <input
                           type="text"
                           value={editTags}
@@ -981,6 +1208,31 @@ function App() {
                           {doubt.description}
                         </p>
 
+                        {/* AI Suggested Answer */}
+                        {doubt.aiSuggestedAnswer && (
+                          <div className="ai-answer-box">
+                            <h4>✨ AI Suggested Answer</h4>
+                            <p>{doubt.aiSuggestedAnswer}</p>
+                          </div>
+                        )}
+
+                        {/* AI Generated Tags */}
+                        {doubt.aiGeneratedTags?.length > 0 && (
+                          <div className="ai-tags-box">
+                            <strong>🤖 AI Generated Tags:</strong>
+
+                            {doubt.aiGeneratedTags.map((tag, index) => (
+                              <span
+                                className="category-chip"
+                                key={index}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Doubt owner actions */}
                         {isOwnDoubt(doubt) && (
                           <div className="doubt-owner-actions">
                             <button
@@ -994,7 +1246,9 @@ function App() {
                             <button
                               type="button"
                               className="delete-button"
-                              onClick={() => handleDeleteDoubt(doubt._id)}
+                              onClick={() =>
+                                handleDeleteDoubt(doubt._id)
+                              }
                             >
                               🗑 Delete
                             </button>
@@ -1003,17 +1257,22 @@ function App() {
                       </>
                     )}
 
+                    {/* Doubt statistics */}
                     <div className="doubt-meta">
                       <span>
                         💬 {doubt.answers?.length || 0} Answers
                       </span>
+
                       <span>
                         ⬆ {(doubt.answers || []).reduce(
-                          (sum, answer) => sum + (answer.upvotes || 0), 0
+                          (sum, answer) =>
+                            sum + (answer.upvotes || 0),
+                          0
                         )} Upvotes
                       </span>
                     </div>
 
+                    {/* Add answer */}
                     <button
                       type="button"
                       className="answer-button"
@@ -1022,49 +1281,131 @@ function App() {
                       + Add Answer
                     </button>
 
+                    {/* Community answers */}
                     {doubt.answers?.length > 0 && (
                       <div className="answers-section">
                         <h4>Community Answers</h4>
 
                         {doubt.answers.map((answer) => (
-                          <div className="answer-card" key={answer._id}>
-                            <div className="answer-content">
-                              <p>{answer.text}</p>
-
-                              {answer.accepted && (
-                                <span className="accepted-label">
-                                  ✓ Accepted Answer
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="answer-actions">
-                              <button
-                                type="button"
-                                className="upvote-button"
-                                onClick={() =>
-                                  handleUpvote(doubt._id, answer._id)
-                                }
-                              >
-                                ⬆ {answer.upvotes || 0}
-                              </button>
-
-                              {!answer.accepted && (
-                                <button
-                                  type="button"
-                                  className="accept-button"
-                                  onClick={() =>
-                                    handleAccept(doubt._id, answer._id)
+                          <div
+                            className="answer-card"
+                            key={answer._id}
+                          >
+                            {editingAnswerId === answer._id ? (
+                              <div className="answer-edit-form">
+                                <textarea
+                                  value={editAnswerText}
+                                  onChange={(e) =>
+                                    setEditAnswerText(e.target.value)
                                   }
-                                >
-                                  ✓ Accept
-                                </button>
-                              )}
-                            </div>
+                                  placeholder="Edit your answer..."
+                                  required
+                                />
+
+                                <div className="answer-actions">
+                                  <button
+                                    type="button"
+                                    className="primary-button"
+                                    onClick={() =>
+                                      handleEditAnswer(
+                                        doubt._id,
+                                        answer._id
+                                      )
+                                    }
+                                  >
+                                    Save Answer
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="secondary-button"
+                                    onClick={handleCancelEditAnswer}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="answer-content">
+                                  <p>{answer.text}</p>
+
+                                  {answer.accepted && (
+                                    <span className="accepted-label">
+                                      ✓ Accepted Answer
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="answer-actions">
+
+                                  {/* Upvote */}
+                                  <button
+                                    type="button"
+                                    className="upvote-button"
+                                    onClick={() =>
+                                      handleUpvote(
+                                        doubt._id,
+                                        answer._id
+                                      )
+                                    }
+                                  >
+                                    ⬆ {answer.upvotes || 0}
+                                  </button>
+
+                                  {/* Accept - only doubt owner */}
+                                  {isOwnDoubt(doubt) &&
+                                    !answer.accepted && (
+                                      <button
+                                        type="button"
+                                        className="accept-button"
+                                        onClick={() =>
+                                          handleAccept(
+                                            doubt._id,
+                                            answer._id
+                                          )
+                                        }
+                                      >
+                                        ✓ Accept
+                                      </button>
+                                    )}
+
+                                  {/* Edit and Delete - only answer owner */}
+                                  {isOwnAnswer(answer) && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() =>
+                                          handleEditStartAnswer(answer)
+                                        }
+                                      >
+                                        ✎ Edit
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        className="delete-button"
+                                        onClick={() =>
+                                          handleDeleteAnswer(
+                                            doubt._id,
+                                            answer._id
+                                          )
+                                        }
+                                      >
+                                        🗑 Delete
+                                      </button>
+                                    </>
+                                  )}
+
+                                </div>
+                              </>
+                            )}
                           </div>
                         ))}
                       </div>
                     )}
+
                   </article>
                 ))
               )}
@@ -1078,6 +1419,10 @@ function App() {
 
         </main>
       </div>
+
+      {/* AI Chatbot */}
+      <Chatbot token={token} />
+
     </div>
   )
 }
