@@ -202,6 +202,30 @@ function App() {
     setAuthName('')
     setShowSignup(false)
   }
+  // Generate AI content for existing doubts
+const handleGenerateMissingAI = async () => {
+  try {
+    const response = await fetch(
+      `${API}/doubts/generate-missing-ai`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders()
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'AI generation failed')
+    }
+
+    alert(`AI generation completed! Updated doubts: ${data.updatedCount}`)
+
+    await fetchDoubts()
+  } catch (error) {
+    alert(error.message)
+  }
+}
 
   // Search doubts
   const handleSearch = async () => {
@@ -1043,6 +1067,16 @@ function App() {
               )}
             </form>
           </section>
+          {/* Generate AI for old doubts */}
+<div style={{ marginBottom: '20px' }}>
+  <button
+    type="button"
+    className="primary-button"
+    onClick={handleGenerateMissingAI}
+  >
+    🤖 Generate AI for Old Doubts
+  </button>
+</div>
 
           {/* Explore doubts */}
           <section className="panel doubts-panel" id="doubts">

@@ -187,6 +187,7 @@ router.get("/similar", authMiddleware, async (req, res) => {
         });
     }
 });
+
 // POST - Generate missing AI content for existing doubts
 router.post("/generate-missing-ai", authMiddleware, async (req, res) => {
     try {
@@ -296,7 +297,6 @@ router.post("/", authMiddleware, async (req, res) => {
             "RETRIEVAL_DOCUMENT"
         );
 
-        // Generate AI tags and suggested answer
         const aiHelp = await generateAIHelp(
             title.trim(),
             description.trim()
@@ -339,6 +339,93 @@ router.post("/", authMiddleware, async (req, res) => {
     }
 });
 
+// POST - Generate AI Answer for an individual doubt
+router.post("/:doubtId/generate-ai-answer", authMiddleware, async (req, res) => {
+    try {
+        const doubt = await Doubt.findById(req.params.doubtId);
+
+        if (!doubt) {
+            return res.status(404).json({
+                message: "Doubt not found"
+            });
+        }
+
+        const aiHelp = await generateAIHelp(
+            doubt.title,
+            doubt.description
+        );
+
+        if (!aiHelp.suggestedAnswer) {
+            return res.status(500).json({
+                message: "AI answer generation failed. Please try again."
+            });
+        }
+
+        doubt.aiSuggestedAnswer = aiHelp.suggestedAnswer;
+
+        await doubt.save();
+
+        res.json({
+            message: "AI Answer generated successfully!",
+            aiSuggestedAnswer: doubt.aiSuggestedAnswer
+        });
+
+    } catch (error) {
+        console.error("AI Answer Error:", error);
+
+        res.status(500).json({
+            message: error.message
+        });
+    }
+});
+
+// POST - Generate AI Tags for an individual doubt
+router.post("/:doubtId/generate-ai-tags", authMiddleware, async (req, res) => {
+    try {
+        const doubt = await Doubt.findById(req.params.doubtId);
+
+        if (!doubt) {
+            return res.status(404).json({
+                message: "Doubt not found"
+            });
+        }
+
+        const aiHelp = await generateAIHelp(
+            doubt.title,
+            doubt.description
+        );
+
+        if (!aiHelp.tags || aiHelp.tags.length === 0) {
+            return res.status(500).json({
+                message: "AI tags generation failed. Please try again."
+            });
+        }
+
+        doubt.aiGeneratedTags = aiHelp.tags;
+
+        doubt.tags = [
+            ...new Set([
+                ...(doubt.tags || []),
+                ...aiHelp.tags
+            ])
+        ];
+
+        await doubt.save();
+
+        res.json({
+            message: "AI Tags generated successfully!",
+            aiGeneratedTags: doubt.aiGeneratedTags
+        });
+
+    } catch (error) {
+        console.error("AI Tags Error:", error);
+
+        res.status(500).json({
+            message: error.message
+        });
+    }
+});
+
 // POST - Add an answer
 router.post("/:doubtId/answers", authMiddleware, async (req, res) => {
     try {
@@ -374,6 +461,7 @@ router.post("/:doubtId/answers", authMiddleware, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
+
 // PUT - Edit an answer (only answer owner)
 router.put("/:doubtId/answers/:answerId", authMiddleware, async (req, res) => {
     try {
@@ -420,6 +508,7 @@ router.put("/:doubtId/answers/:answerId", authMiddleware, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
+
 // DELETE - Delete an answer (only answer owner)
 router.delete("/:doubtId/answers/:answerId", authMiddleware, async (req, res) => {
     try {
