@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 
-const API = 'http://localhost:5000'
+const API = 'https://doubtdesk-0hw5.onrender.com'
 
 function Chatbot({ token }) {
   const [chatOpen, setChatOpen] = useState(false)

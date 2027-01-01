@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import Chatbot from './Chatbot'
 
-const API = 'http://localhost:5000'
+const API = 'https://doubtdesk-0hw5.onrender.com'
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token') || '')
