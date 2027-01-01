@@ -3,8 +3,8 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #28243b;
-  background: #f7f6fc;
+  color: #263247;
+  background: #f4f6fa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -20,7 +20,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #f7f6fc;
+  background: #f4f6fa;
 }
 
 button, input, textarea, select {
@@ -1459,4 +1459,403 @@ button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+.ai-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.ai-action-buttons button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.ai-action-buttons button:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+/* ==========================================
+   DOUBTDESK - MODERN PROFESSIONAL THEME
+   Navy Blue + White + Royal Blue
+========================================== */
+
+/* SIDEBAR */
+
+.sidebar {
+  background: #17243a;
+  color: #ffffff;
+}
+
+.brand-icon {
+  background: #8bafff;
+  color: #17243a;
+}
+
+.brand-light {
+  color: #9dbdff;
+}
+
+.sidebar-label {
+  color: #9aaac2;
+}
+
+.nav-item {
+  color: #c4cede;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #344b78;
+  color: #ffffff;
+}
+
+.sidebar-help {
+  background: #22334f;
+  border-color: #3a4c68;
+}
+
+.help-icon {
+  color: #9dbdff;
+}
+
+.sidebar-help p {
+  color: #c5d0e0;
+}
+
+.sidebar-auth {
+  border-color: #536985;
+}
+
+.sidebar-auth:hover {
+  background: #344b78;
+}
+
+/* TOPBAR */
+
+.topbar {
+  border-bottom-color: #e5eaf2;
+}
+
+.topbar-small {
+  color: #4775c5;
+}
+
+.topbar h2 {
+  color: #1d2d46;
+}
+
+.top-login {
+  border-color: #d5deed;
+  color: #315b9d;
+}
+
+.top-signup {
+  border-color: #3568bd;
+  background: #3568bd;
+}
+
+/* WELCOME BANNER */
+
+.welcome-banner {
+  background: linear-gradient(115deg, #234578, #527de0);
+}
+
+.welcome-label {
+  color: #d9e6ff;
+}
+
+.banner-button {
+  color: #28549a;
+}
+
+/* STATISTICS */
+
+.purple-icon {
+  color: #3568bd;
+  background: #e7efff;
+}
+
+.stat-card {
+  border-color: #e5eaf2;
+}
+
+.stat-card:hover {
+  box-shadow: 0 10px 25px rgba(35, 69, 120, 0.10);
+}
+
+.stat-card h2 {
+  color: #1d2d46;
+}
+
+/* COMMON PANELS */
+
+.panel {
+  border-color: #e5eaf2;
+  box-shadow: 0 4px 18px rgba(31, 55, 90, 0.035);
+}
+
+.section-heading h2 {
+  color: #1d2d46;
+}
+
+.eyebrow {
+  color: #4775c5;
+}
+
+.heading-icon {
+  background: #e8efff;
+  color: #3568bd;
+}
+
+/* FORMS */
+
+.ask-form input:focus,
+.ask-form textarea:focus,
+.auth-form input:focus,
+.search-input-wrap:focus-within {
+  border-color: #5885d4;
+  box-shadow: 0 0 0 3px rgba(88, 133, 212, 0.13);
+}
+
+.primary-button {
+  background: #3568bd;
+}
+
+.primary-button:hover {
+  background: #244e91;
+}
+
+.feedback-message {
+  color: #3568bd;
+}
+
+/* SEARCH */
+
+.search-input-wrap span {
+  color: #4775c5;
+}
+
+.secondary-button {
+  border-color: #d8e2f2;
+  color: #315b9d;
+}
+
+.secondary-button:hover {
+  background: #edf3ff;
+}
+
+/* FILTERS */
+
+.filter-chip {
+  border-color: #d8e2f2;
+  background: #f4f7fc;
+  color: #315b9d;
+}
+
+.filter-chip:hover {
+  background: #3568bd;
+  border-color: #3568bd;
+}
+
+.sort-box select {
+  color: #315b9d;
+}
+
+/* DOUBT CARDS */
+
+.doubt-card {
+  border-color: #e5eaf2;
+}
+
+.doubt-card:hover {
+  border-color: #a9c2ec;
+  box-shadow: 0 8px 22px rgba(35, 69, 120, 0.08);
+}
+
+.category-chip {
+  background: #eaf1ff;
+  color: #3568bd;
+}
+
+.doubt-card h3 {
+  color: #1d2d46;
+}
+
+.answer-button {
+  border-color: #cbdaf2;
+  background: #f1f5fc;
+  color: #3568bd;
+}
+
+.answer-button:hover {
+  background: #3568bd;
+}
+
+/* ANSWERS */
+
+.answer-card {
+  background: #f7f9fc;
+  border-color: #e4eaf3;
+}
+
+.upvote-button {
+  background: #eaf1ff;
+  color: #3568bd;
+  border-color: #d5e2f7;
+}
+
+.upvote-button:hover {
+  background: #3568bd;
+}
+
+/* AUTHENTICATION */
+
+.auth-page {
+  background: linear-gradient(135deg, #edf3ff, #f6f8fc, #eaf1ff);
+}
+
+.auth-card {
+  border-color: #e0e8f5;
+  box-shadow: 0 18px 55px rgba(35, 69, 120, 0.10);
+}
+
+.auth-brand h1 {
+  color: #1d2d46;
+}
+
+.auth-brand h1 span {
+  color: #3568bd;
+}
+
+.auth-intro,
+.auth-message {
+  color: #3568bd;
+}
+
+.auth-card > h2 {
+  color: #1d2d46;
+}
+
+.auth-switch button {
+  color: #3568bd;
+}
+
+/* AI ANSWER */
+
+.ai-answer-box {
+  background: linear-gradient(135deg, #edf3ff, #f7f9ff);
+  border-color: #dce7fa;
+  border-left-color: #3568bd;
+}
+
+.ai-answer-box h4,
+.ai-tags-box strong {
+  color: #28549a;
+}
+
+/* AI BUTTONS */
+
+.ai-action-buttons button {
+  background: #edf3ff;
+  color: #28549a;
+  border: 1px solid #d5e2f7;
+}
+
+.ai-action-buttons button:hover {
+  background: #3568bd;
+  color: #ffffff;
+}
+
+/* ABOUT SECTION */
+
+.about-panel {
+  background: #ffffff;
+  border-color: #e0e8f5;
+  box-shadow: 0 12px 35px rgba(35, 69, 120, 0.05);
+}
+
+.about-content > h3 {
+  color: #1d2d46;
+}
+
+.about-features > div:nth-child(1) {
+  background: linear-gradient(135deg, #e7efff, #f5f8ff);
+  border-color: #dce7fa;
+}
+
+.about-features > div:nth-child(2) {
+  background: linear-gradient(135deg, #e0f1ff, #f4faff);
+  border-color: #d6eaff;
+}
+
+.about-features > div:nth-child(3) {
+  background: linear-gradient(135deg, #e0f5ed, #f4fff9);
+  border-color: #d0efdf;
+}
+
+.about-features > div:nth-child(4) {
+  background: linear-gradient(135deg, #fff0e4, #fff9f4);
+  border-color: #ffe3d0;
+}
+
+.about-features h4 {
+  color: #25436d;
+}
+
+.about-mission {
+  background: linear-gradient(120deg, #eaf1ff, #edf5ff, #effaf6);
+  border-color: #dce7fa;
+  border-left-color: #3568bd;
+}
+
+.about-mission strong {
+  color: #28549a;
+}
+
+/* EDIT AND DELETE */
+
+.delete-button {
+  background: #fff1f1;
+  color: #bd3e3e;
+  border-color: #efcaca;
+}
+
+/* RESPONSIVE POLISH */
+
+@media (max-width: 760px) {
+  .sidebar {
+    background: #17243a;
+  }
+
+  .nav-item:hover,
+  .nav-item.active {
+    background: #344b78;
+  }
+
+  .welcome-banner {
+    background: linear-gradient(115deg, #234578, #527de0);
+  }
+}
+
+/* SMOOTH INTERACTIONS */
+
+button,
+.doubt-card,
+.stat-card,
+.nav-item {
+  transition: all 0.2s ease;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #8bafff;
+  outline-offset: 3px;
 }

@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -8,7 +9,12 @@ const jwt = require("jsonwebtoken");
 // Signup API
 router.post("/signup", async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const {
+            name,
+            email,
+            password,
+            preferredLanguage
+        } = req.body;
 
         const existingUser = await User.findOne({ email });
 
@@ -23,16 +29,20 @@ router.post("/signup", async (req, res) => {
         const user = await User.create({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            preferredLanguage: preferredLanguage || "English"
         });
 
         res.status(201).json({
             message: "Signup successful!",
-            userId: user._id
+            userId: user._id,
+            preferredLanguage: user.preferredLanguage
         });
 
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: error.message
+        });
     }
 });
 
@@ -49,7 +59,10 @@ router.post("/login", async (req, res) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
 
         if (!isMatch) {
             return res.status(400).json({
@@ -58,23 +71,28 @@ router.post("/login", async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user._id, role: user.role },
+            {
+                id: user._id,
+                role: user.role
+            },
             process.env.JWT_SECRET,
             { expiresIn: "1d" }
         );
 
         res.json({
-    message: "Login successful!",
-    token,
-    name: user.name
-});
+            message: "Login successful!",
+            token,
+            name: user.name,
+            preferredLanguage: user.preferredLanguage || "English"
+        });
 
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: error.message
+        });
     }
 });
 
-module.exports = router;
 // Get logged-in student details
 router.get("/me", async (req, res) => {
     try {
@@ -93,7 +111,8 @@ router.get("/me", async (req, res) => {
             process.env.JWT_SECRET
         );
 
-        const user = await User.findById(decoded.id).select("-password");
+        const user = await User.findById(decoded.id)
+            .select("-password");
 
         if (!user) {
             return res.status(404).json({
@@ -103,7 +122,8 @@ router.get("/me", async (req, res) => {
 
         res.json({
             name: user.name,
-            email: user.email
+            email: user.email,
+            preferredLanguage: user.preferredLanguage || "English"
         });
 
     } catch (error) {
@@ -112,3 +132,5 @@ router.get("/me", async (req, res) => {
         });
     }
 });
+
+module.exports = router;

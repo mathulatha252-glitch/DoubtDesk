@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react'
 import './App.css'
 import Chatbot from './Chatbot'
@@ -14,6 +15,7 @@ function App() {
   const [authName, setAuthName] = useState('')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
+  const [preferredLanguage, setPreferredLanguage] = useState('English')
   const [authMessage, setAuthMessage] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
 
@@ -99,6 +101,10 @@ function App() {
         if (response.ok) {
           setToken(savedToken)
           setLoggedInName(data.name || 'Student')
+
+          if (data.preferredLanguage) {
+            setPreferredLanguage(data.preferredLanguage)
+          }
         } else {
           localStorage.removeItem('token')
           setToken('')
@@ -156,7 +162,8 @@ function App() {
         body: JSON.stringify({
           name: authName,
           email: authEmail,
-          password: authPassword
+          password: authPassword,
+          preferredLanguage: preferredLanguage
         })
       })
 
@@ -179,6 +186,11 @@ function App() {
         localStorage.setItem('token', data.token)
         setToken(data.token)
         setLoggedInName(data.name || authEmail)
+
+        if (data.preferredLanguage) {
+          setPreferredLanguage(data.preferredLanguage)
+        }
+
         setAuthPassword('')
         setAuthMessage('')
       }
@@ -200,32 +212,59 @@ function App() {
     setAuthMessage('')
     setAuthPassword('')
     setAuthName('')
+    setPreferredLanguage('English')
     setShowSignup(false)
   }
-  // Generate AI content for existing doubts
-const handleGenerateMissingAI = async () => {
-  try {
-    const response = await fetch(
-      `${API}/doubts/generate-missing-ai`,
-      {
-        method: 'POST',
-        headers: getAuthHeaders()
+
+  // Generate AI Answer for individual doubt
+  const handleGenerateAIAnswer = async (doubtId) => {
+    try {
+      const response = await fetch(
+        `${API}/doubts/${doubtId}/generate-ai-answer`,
+        {
+          method: 'POST',
+          headers: getAuthHeaders()
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'AI answer generation failed')
       }
-    )
 
-    const data = await response.json()
+      alert('AI Answer generated successfully!')
+      await fetchDoubts()
 
-    if (!response.ok) {
-      throw new Error(data.message || 'AI generation failed')
+    } catch (error) {
+      alert(error.message)
     }
-
-    alert(`AI generation completed! Updated doubts: ${data.updatedCount}`)
-
-    await fetchDoubts()
-  } catch (error) {
-    alert(error.message)
   }
-}
+
+  // Generate AI Tags for individual doubt
+  const handleGenerateAITags = async (doubtId) => {
+    try {
+      const response = await fetch(
+        `${API}/doubts/${doubtId}/generate-ai-tags`,
+        {
+          method: 'POST',
+          headers: getAuthHeaders()
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'AI tags generation failed')
+      }
+
+      alert('AI Tags generated successfully!')
+      await fetchDoubts()
+
+    } catch (error) {
+      alert(error.message)
+    }
+  }
 
   // Search doubts
   const handleSearch = async () => {
@@ -718,6 +757,22 @@ const handleGenerateMissingAI = async () => {
               />
             )}
 
+            {/* Preferred Language Selection */}
+            {showSignup && (
+              <select
+                value={preferredLanguage}
+                onChange={(e) => setPreferredLanguage(e.target.value)}
+                required
+              >
+                <option value="English">English</option>
+                <option value="Tamil">தமிழ் (Tamil)</option>
+                <option value="Hindi">हिन्दी (Hindi)</option>
+                <option value="Malayalam">മലയാളം (Malayalam)</option>
+                <option value="French">Français (French)</option>
+                <option value="German">Deutsch (German)</option>
+              </select>
+            )}
+
             <input
               type="email"
               placeholder="Email address"
@@ -1067,16 +1122,6 @@ const handleGenerateMissingAI = async () => {
               )}
             </form>
           </section>
-          {/* Generate AI for old doubts */}
-<div style={{ marginBottom: '20px' }}>
-  <button
-    type="button"
-    className="primary-button"
-    onClick={handleGenerateMissingAI}
-  >
-    🤖 Generate AI for Old Doubts
-  </button>
-</div>
 
           {/* Explore doubts */}
           <section className="panel doubts-panel" id="doubts">
@@ -1278,6 +1323,25 @@ const handleGenerateMissingAI = async () => {
                             <p>{doubt.aiSuggestedAnswer}</p>
                           </div>
                         )}
+
+                        {/* Individual AI Generation Buttons */}
+                        <div className="ai-action-buttons">
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => handleGenerateAIAnswer(doubt._id)}
+                          >
+                            ✨ Generate AI Answer
+                          </button>
+
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => handleGenerateAITags(doubt._id)}
+                          >
+                            🤖 Generate AI Tags
+                          </button>
+                        </div>
 
                         {/* AI Generated Tags */}
                         {doubt.aiGeneratedTags?.length > 0 && (
