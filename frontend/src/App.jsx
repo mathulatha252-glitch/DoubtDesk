@@ -7,6 +7,7 @@ const API = 'http://localhost:5000'
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token') || '')
   const [authChecking, setAuthChecking] = useState(true)
+  const [activeSection, setActiveSection] = useState('home')
   const [loggedInName, setLoggedInName] = useState('')
 
   const [showSignup, setShowSignup] = useState(false)
@@ -42,6 +43,34 @@ function App() {
   // Edit answer states
   const [editingAnswerId, setEditingAnswerId] = useState('')
   const [editAnswerText, setEditAnswerText] = useState('')
+
+  // Automatically highlight the sidebar item while scrolling
+  useEffect(() => {
+    const sectionIds = ['home', 'about', 'ask', 'doubts']
+
+    const updateActiveSection = () => {
+      const marker = 180
+      let currentSection = sectionIds[0]
+
+      sectionIds.forEach((id) => {
+        const section = document.getElementById(id)
+        if (section && section.getBoundingClientRect().top <= marker) {
+          currentSection = id
+        }
+      })
+
+      setActiveSection(currentSection)
+    }
+
+    updateActiveSection()
+    window.addEventListener('scroll', updateActiveSection, { passive: true })
+    window.addEventListener('resize', updateActiveSection)
+
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection)
+      window.removeEventListener('resize', updateActiveSection)
+    }
+  }, [token, authChecking])
 
   const getAuthHeaders = () => ({
     'Content-Type': 'application/json',
@@ -738,19 +767,19 @@ function App() {
         <p className="sidebar-label">MAIN MENU</p>
 
         <nav className="sidebar-nav">
-          <a href="#home" className="nav-item active">
+          <a href="#home" className={`nav-item ${activeSection === 'home' ? 'active' : ''}`}>
             <span>▦</span> Dashboard
           </a>
 
-          <a href="#doubts" className="nav-item">
-            <span>☷</span> Explore Doubts
-          </a>
-
-          <a href="#about" className="nav-item">
+          <a href="#about" className={`nav-item ${activeSection === 'about' ? 'active' : ''}`}>
             <span>✦</span> About DoubtDesk
           </a>
 
-          <a href="#ask" className="nav-item">
+          <a href="#doubts" className={`nav-item ${activeSection === 'doubts' ? 'active' : ''}`}>
+            <span>☷</span> Explore Doubts
+          </a>
+
+          <a href="#ask" className={`nav-item ${activeSection === 'ask' ? 'active' : ''}`}>
             <span>＋</span> Ask a Doubt
           </a>
         </nav>
