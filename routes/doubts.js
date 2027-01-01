@@ -187,6 +187,64 @@ router.get("/similar", authMiddleware, async (req, res) => {
         });
     }
 });
+// POST - Generate missing AI content for existing doubts
+router.post("/generate-missing-ai", authMiddleware, async (req, res) => {
+    try {
+        const doubts = await Doubt.find({
+            $or: [
+                { aiSuggestedAnswer: "" },
+                { aiSuggestedAnswer: { $exists: false } },
+                { aiGeneratedTags: { $exists: false } },
+                { aiGeneratedTags: { $size: 0 } }
+            ]
+        });
+
+        let updatedCount = 0;
+
+        for (const doubt of doubts) {
+            const aiHelp = await generateAIHelp(
+                doubt.title,
+                doubt.description
+            );
+
+            if (!doubt.aiSuggestedAnswer && aiHelp.suggestedAnswer) {
+                doubt.aiSuggestedAnswer = aiHelp.suggestedAnswer;
+            }
+
+            if (
+                (!doubt.aiGeneratedTags ||
+                    doubt.aiGeneratedTags.length === 0) &&
+                aiHelp.tags.length > 0
+            ) {
+                doubt.aiGeneratedTags = aiHelp.tags;
+            }
+
+            if (aiHelp.tags.length > 0) {
+                doubt.tags = [
+                    ...new Set([
+                        ...(doubt.tags || []),
+                        ...aiHelp.tags
+                    ])
+                ];
+            }
+
+            await doubt.save();
+            updatedCount++;
+        }
+
+        res.json({
+            message: "AI content generation completed",
+            updatedCount
+        });
+
+    } catch (error) {
+        console.error("Generate Missing AI Error:", error);
+
+        res.status(500).json({
+            message: error.message
+        });
+    }
+});
 
 // GET - Fetch all doubts
 router.get("/", authMiddleware, async (req, res) => {
