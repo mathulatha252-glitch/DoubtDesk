@@ -109,7 +109,29 @@ The main goal of DoubtDesk is to create a collaborative learning environment whe
 
 ## Screenshots
 
-Add your project screenshots in this section.
+### 1. About DoubtDesk
+![About DoubtDesk](screenshots/about%20doubt%20desk.PNG)
+
+### 2. Ask a New Doubt
+![Ask a New Doubt](screenshots/ask%20a%20new%20doubt.PNG)
+
+### 3. Dashboard
+![Dashboard](screenshots/dashboard.PNG)
+
+### 4. Explore Doubts
+![Explore Doubts](screenshots/explore%20doubt.PNG)
+
+### 5. Login
+![Login](screenshots/login.png)
+
+### 6. Settings
+![Settings](screenshots/settings.PNG)
+
+### 7. Signup
+![Signup](screenshots/signup.png)
+
+### 8. Similar Doubt Display
+![Similar Doubt Display](screenshots/similar%20doubts%20display.PNG)
 
 ## Demo Video
 
