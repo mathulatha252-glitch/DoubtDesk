@@ -16,6 +16,8 @@ function App() {
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [preferredLanguage, setPreferredLanguage] = useState('English')
+  const [languageMessage, setLanguageMessage] = useState('')
+const [languageLoading, setLanguageLoading] = useState(false)
   const [authMessage, setAuthMessage] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
 
@@ -48,7 +50,7 @@ function App() {
 
   // Automatically highlight the sidebar item while scrolling
   useEffect(() => {
-    const sectionIds = ['home', 'about', 'ask', 'doubts']
+    const sectionIds = ['home', 'about', 'ask', 'doubts', 'settings']
 
     const updateActiveSection = () => {
       const marker = 180
@@ -200,6 +202,34 @@ function App() {
       setAuthLoading(false)
     }
   }
+  // Update preferred language
+const handleLanguageChange = async (newLanguage) => {
+  setLanguageLoading(true)
+  setLanguageMessage('')
+
+  try {
+    const response = await fetch(`${API}/auth/language`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        preferredLanguage: newLanguage
+      })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Language update failed')
+    }
+
+    setPreferredLanguage(data.preferredLanguage)
+    setLanguageMessage('Language preference saved successfully!')
+  } catch (error) {
+    setLanguageMessage(error.message)
+  } finally {
+    setLanguageLoading(false)
+  }
+}
 
   // Logout
   const handleLogout = () => {
@@ -857,6 +887,16 @@ function App() {
           <a href="#doubts" className={`nav-item ${activeSection === 'doubts' ? 'active' : ''}`}>
             <span>☷</span> Explore Doubts
           </a>
+          <a href="#doubts" className={`nav-item ${activeSection === 'doubts' ? 'active' : ''}`}>
+  <span>...</span> Doubts
+</a>
+
+<a
+  href="#settings"
+  className={`nav-item ${activeSection === 'settings' ? 'active' : ''}`}
+>
+  <span>⚙</span> Settings
+</a>
 
           <a href="#ask" className={`nav-item ${activeSection === 'ask' ? 'active' : ''}`}>
             <span>＋</span> Ask a Doubt
@@ -995,6 +1035,46 @@ function App() {
               </div>
             </div>
           </section>
+          {/* Settings */}
+<section className="panel" id="settings">
+  <div className="section-heading">
+    <div>
+      <span className="eyebrow">PERSONAL PREFERENCES</span>
+      <h2>Settings</h2>
+      <p>Choose your preferred website language.</p>
+    </div>
+
+    <div className="heading-icon">⚙</div>
+  </div>
+
+  <div className="ask-form">
+    <label htmlFor="preferredLanguage">
+      Preferred Language
+    </label>
+
+    <select
+      id="preferredLanguage"
+      value={preferredLanguage}
+      disabled={languageLoading}
+      onChange={(e) => handleLanguageChange(e.target.value)}
+    >
+      <option value="English">English</option>
+      <option value="Tamil">தமிழ் (Tamil)</option>
+      <option value="Hindi">हिन्दी (Hindi)</option>
+      <option value="Malayalam">മലയാളം (Malayalam)</option>
+      <option value="French">Français (French)</option>
+      <option value="German">Deutsch (German)</option>
+    </select>
+
+    {languageLoading && (
+      <p className="feedback-message">Saving language...</p>
+    )}
+
+    {languageMessage && (
+      <p className="feedback-message">{languageMessage}</p>
+    )}
+  </div>
+</section>
 
           {/* Statistics */}
           <section className="stats-grid">
